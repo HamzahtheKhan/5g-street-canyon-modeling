@@ -1,6 +1,12 @@
-# Why Adding More 5G Towers Can Make Dead Zones Worse
-**2D Street-Canyon Signal & Interference Simulator — Design Note**  
+<div style="font-family: 'Segoe UI', Arial, sans-serif; color: #1f2937;">
+<h1 style="color: #0f172a; margin-bottom: 6px;"># Why Adding More 5G Towers Can Make Dead Zones Worse</h1>
+<div style="color: #475569; font-size: 14px; margin-bottom: 6px;">  
+**2D Street-Canyon Signal & Interference Simulator :: Design Note** 
+</div>  
+<div style="color: #64748b; font-size: 12px; margin-bottom: 20px;">  
 Author: Hamzah Khan | Status: Phase 1 Complete (`v0.1-phase1`) | Updated: December 2026
+</div>
+</div>
 
 ---
 
