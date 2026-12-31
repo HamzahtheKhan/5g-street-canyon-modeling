@@ -17,37 +17,37 @@ a React frontend renders the heatmap, dead-zone curve, and Shannon throughput es
 ---
 
 ## 2. Model & Math
-- **Grid:** Flat `400 m × 340 m` street grid with six rectangular buildings.
-- **Sampling:** Receivers every `8 m` on open streets; candidate poles at least `12 m` from building walls.
-- **Frequency:** `fc = 3.5 GHz`.
-- **Heights:** Pole `10 m`, user `1.5 m`.
+- **Grid:** Flat `400 m × 340 m` street grid with six rectangular buildings (`B1`–`B6`).
+- **Sampling:** Receivers every `8 m` on open streets; candidate poles buffered `12 m` from building walls.
+- **Frequency:** `fc = 3.5 GHz`; distance floored at `4.0 m` to prevent blow-ups under a pole.
 
 ### Signal Drop & Building Blockage
-For every receiver and candidate pole, the backend checks whether the straight line between them crosses a building edge. It then computes path loss using the 3GPP TR 38.901 Urban Micro (UMi) street-canyon formulas:
+For every pair of receiver point and candidate pole, the backend checks whether the straight line between them crosses any building edge.  
+Based on that line-of-sight check, it computes path loss in decibels (dB) using constants inspired by 3GPP Urban Micro (UMi) :
 
-- **LOS, up to about 210 m:** `PL_LOS = 32.4 + 21.0*log10(d3D) + 20.0*log10(fc)`
-- **LOS, beyond about 210 m:** `PL_LOS = 32.4 + 40.0*log10(d3D) + 20.0*log10(fc) - 9.5*log10(d_BP^2 + (h_pole - h_user)^2)`
-- **NLOS (building-blocked):** `PL_NLOS = max(PL_LOS, 35.3*log10(d3D) + 22.4 + 21.3*log10(fc) - 0.3*(h_user - 1.5))`
+- **LOS (clear line of sight):** `PL_LOS = 32.4 + 20.0 * log10(d) + 20.0 * log10(fc)`
+- **NLOS (building-blocked):** `PL_NLOS = 35.3 + 22.4 * log10(d) + 21.3 * log10(fc) + 12.0`
 
-Where:
-- `d3D` is the straight-line distance in meters from antenna to user, including the height difference. Horizontal distance is treated as at least `10 m`.
-- `fc` is the carrier frequency in GHz.
-- `d_BP` is the breakpoint distance, about `210 m` for these heights and frequency.
-- `h_pole` and `h_user` are the antenna heights in meters.
+  - `d` is the distance from the tower to the point on the street, in meters.
+  - `fc` is the carrier frequency, the radio frequency the tower transmits on, in gigahertz. Here it is 3.5 GHz, a common 5G band.
 
-Path loss is how much the signal weakens on the way, so the channel gain is `G_dB = -PL`. These values are stored in a gain matrix `G` (rows = receivers, columns = candidate poles), so testing a new pole layout only needs a selection of columns.
+The extra 12.0 dB penalty approximates a signal bending around or attenuating through a building rather than
+arriving directly.  
+Because these values are stored in a 2D gain `matrix G` (rows = receivers, columns = candidate poles), looking up a new
+pole layout is just slicing columns out of `G`.
 
 ### Converting to Linear Power & Computing SINR
-Decibels are logarithmic, so interfering signals cannot be added directly in dBm. The backend first converts each received signal into milliwatts:
+Decibels are logarithmic, so you cannot add two interfering signals directly in dBm (decibels relative to 1 milliwatt).  
+The backend first converts each received signal into milliwatts (mW):
 
 $$P_{\text{rx, mW}} = 10^{(P_{\text{tx, dBm}} + G_{\text{dB}}) / 10}$$
 
-Transmit power defaults to `33 dBm`. At each receiver, the strongest pole is the desired signal $S$, other poles on the same channel add up to interference $I$, and noise $N$ defaults to $-95\text{ dBm}$, also converted to milliwatts:
+At each receiver, the strongest pole is the desired signal $S$, other active poles on the same channel sum into interference $I$, and thermal noise defaults to $-95\text{ dBm}$ ($N$):
 
 $$\text{SINR}_{\text{linear}} = \frac{S}{I + N}, \qquad \text{SINR}_{\text{dB}} = 10\log_{10}(\text{SINR}_{\text{linear}})$$
 
 ### Greedy Tower Placement
-For each step up to `max_poles`, the backend tests every unused candidate pole and picks the one with the lowest dead-zone % (`SINR < sinr_threshold_db`, default `5 dB`). Ties go to the highest median SINR. Poles already placed do not move.
+For steps `1 .. max_poles`, the backend tests each unused candidate pole, recomputes SINR across the street grid, and selects the spot with the lowest dead-zone % (`SINR < sinr_threshold_db`, default `5.0 dB`; tie-break: highest median SINR).
 
 ---
 
