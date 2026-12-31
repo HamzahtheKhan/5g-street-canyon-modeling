@@ -21,13 +21,19 @@ a React frontend renders the heatmap, dead-zone curve, and Shannon throughput es
 - **Sampling:** Receivers every `8 m` on open streets; candidate poles buffered `12 m` from building walls.
 - **Frequency:** `fc = 3.5 GHz`; distance floored at `4.0 m` to prevent blow-ups under a pole.
 
-### Path Loss (3GPP TR 38.901 UMi-inspired)
+### Path Loss (3GPP Urban Micro (UMi)-inspired)
 Straight-line segment intersection checks whether each receiver–pole path crosses a building edge:
 
 - **LOS (clear line of sight):** `PL_LOS = 32.4 + 20.0 * log10(d) + 20.0 * log10(fc)`
 - **NLOS (building-blocked):** `PL_NLOS = 35.3 + 22.4 * log10(d) + 21.3 * log10(fc) + 12.0`
 
-Gains are stored in a 2D matrix `G` (receivers × candidate poles) so evaluating a layout only slices columns out of `G`.
+  - `d` is the distance from the tower to the point on the street, in meters.
+  - `fc` is the carrier frequency, the radio frequency the tower transmits on, in gigahertz. Here it is 3.5 GHz, a common 5G band.
+
+The extra 12.0 dB penalty approximates a signal bending around or attenuating through a building rather than
+arriving directly.  
+Because these values are stored in a 2D gain `matrix G` (rows = receivers, columns = candidate poles), looking up a new
+pole layout is just slicing columns out of `G`.
 
 ### Linear Power & SINR
 Power must be summed in milliwatts (linear), not dBm (logarithmic):
