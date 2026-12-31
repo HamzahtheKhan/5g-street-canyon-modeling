@@ -7,11 +7,12 @@ Author: Hamzah Khan | Status: Phase 1 Complete (`v0.1-phase1`) | Updated: Decemb
 ## 1. Purpose
 This 2D simulator tests a practical wireless trade-off; placing more 5G small-cell poles on the same channel in a dense street canyon does not monotonically improve coverage. Beyond a point, dead zones actually rebound because the extra poles start drowning each other out.
 
-The app compares:
+The app compares two setups as towers are added one at a time:
 - **`omni` (1-channel):** all poles share one frequency channel.
 - **`reuse3` (3-channel reuse):** poles cycle across three non-overlapping channels (`channel = pos % 3`).
 
-A FastAPI + NumPy backend handles path loss, SINR, and greedy placement; a React frontend renders the heatmap, dead-zone curve, and a frontend-computed capped Shannon throughput estimate.
+A FastAPI + NumPy backend handles path loss, SINR, and greedy placement; 
+a React frontend renders the heatmap, dead-zone curve, and Shannon throughput estimates.
 
 ---
 
