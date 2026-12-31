@@ -23,10 +23,8 @@ A FastAPI + NumPy backend handles path loss, SINR, and greedy placement; a React
 ### Path Loss (3GPP TR 38.901 UMi-inspired)
 Straight-line segment intersection checks whether each receiver–pole path crosses a building edge:
 
-- **LOS (clear line of sight):**
-  `{PL}_{\text{LOS}} = 32.4 + 20.0\log_{10}(d) + 20.0\log_{10}(f_c)`
-- **NLOS (building-blocked):**
-  `{PL}_{\text{NLOS}} = 35.3 + 22.4\log_{10}(d) + 21.3\log_{10}(f_c) + 12.0`
+- **LOS (clear line of sight):** `PL_LOS = 32.4 + 20.0 * log10(d) + 20.0 * log10(fc)`
+- **NLOS (building-blocked):** `PL_NLOS = 35.3 + 22.4 * log10(d) + 21.3 * log10(fc) + 12.0`
 
 Gains are stored in a 2D matrix `G` (receivers × candidate poles) so evaluating a layout only slices columns out of `G`.
 
