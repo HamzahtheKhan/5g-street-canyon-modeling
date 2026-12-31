@@ -1,36 +1,33 @@
-<<<<<<< HEAD
 # Why Adding More 5G Towers Can Make Dead Zones Worse
 
-2D street-canyon simulator comparing 1-channel omnidirectional poles against 3-channel frequency reuse using FastAPI, NumPy, and React.
+A 2D street-canyon simulator comparing 1-channel omnidirectional towers against 3-channel frequency reuse at 3.5 GHz, built with FastAPI, NumPy, and React.
 
-- **Design Note & README (PDF):** [docs/5G-Street-Canyon-README-Design-Doc.docx.pdf](./docs/5G-Street-Canyon-README-Design-Doc.pdf)
-- **Status:** Phase 1 complete (`v0.1-phase1`); Phase 2 targeted early 2027.
-
-## Run Locally
-
-Backend (`backend/`):
-```bash
-pip install -r requirements.txt
-uvicorn main:app --reload --port 8000
-=======
-# CanyonRF (GridCell-5G)
-
-Street-canyon 5G coverage and interference simulator built with a **FastAPI + NumPy** backend and a **React + SVG** frontend.
-
-## What It Demonstrates
-- 3GPP TR 38.901 UMi-style line-of-sight / non-line-of-sight path loss across building footprints
-- Channel-gain matrix `G` and greedy pole placement
-- Why uncoordinated omni-directional densification can cause dead zones to rebound from co-channel interference, and how a 3-channel reuse toggle mitigates it
-
-## Scope & Limitations
-This is a deterministic modeling/simulation prototype—not a trained ML surrogate or commercial ray-tracer. Static OpenStreetMap/GeoJSON footprint import is planned as a later extension.
+## What It Shows
+- 3GPP TR 38.901 UMi-inspired LOS and building-blocked (NLOS) path loss at 3.5 GHz
+- Linear-mW SINR (`S / (I + N)`) across open street cells
+- Greedy step-by-step tower placement and dead-zone vs. tower-count trade-offs
+- Capped Shannon throughput estimates accounting for `1/3` per-channel spectrum sharing in `reuse3`
+- [Design note & technical reference (PDF)](docs/5G-Street-Canyon-README-Design-Doc.pdf)
 
 ## Run Locally
-### Backend
-```bash
-cd backend
-python -m venv .venv
-.venv\Scripts\activate
-pip install -r requirements.txt
-fastapi dev main.py
->>>>>>> ee40583 (Phase 1: add backend, frontend, and docs)
+Backend:
+
+    cd backend
+    python -m venv .venv
+    .venv\Scripts\activate          # macOS/Linux: source .venv/bin/activate
+    python -m pip install -r requirements.txt
+    python -m uvicorn main:app --reload --port 8000
+
+Frontend (second terminal):
+
+    cd frontend
+    npm install
+    npm run dev
+
+Open `http://localhost:5173` (the app calls `http://127.0.0.1:8000/api/compare`).
+
+## Limitations & Scope
+- Flat 2D street geometry (`400m x 340m`, `B1`–`B6`) with straight-line building blockage only
+- No 3D reflections, shadow fading, antenna downtilt/sectoring, or user mobility
+- Throughput values are capped Shannon spectral-efficiency estimates, not full 5G link/MAC measurements
+- Greedy `reuse3` placement can choose different coordinates than `omni` until a fixed-pole toggle is added
