@@ -23,10 +23,10 @@ a React frontend renders the heatmap, dead-zone curve, and Shannon throughput es
 
 ### Signal Drop & Building Blockage
 For every pair of receiver point and candidate pole, the backend checks whether the straight line between them crosses any building edge.  
-Based on that line-of-sight check, it computes path loss in decibels (dB) using constants inspired by 3GPP Urban Micro (UMi) :
+Based on that line-of-sight check, it computes Path Loss (PL) in decibels (dB) using constants inspired by 3GPP Urban Micro (UMi) :
 
-- **LOS (clear line of sight):** `PL_LOS = 32.4 + 20.0 * log10(d) + 20.0 * log10(fc)`
-- **NLOS (building-blocked):** `PL_NLOS = 35.3 + 22.4 * log10(d) + 21.3 * log10(fc) + 12.0`
+- **LOS (clear line of sight):** $PL_{\text{LOS}} = 32.4 + 20.0\log_{10}(d) + 20.0\log_{10}(f_c)$
+- **NLOS (building-blocked):** $PL_{\text{NLOS}} = 35.3 + 22.4\log_{10}(d) + 21.3\log_{10}(f_c) + 12.0$
 
   - `d` is the distance from the tower to the point on the street, in meters.
   - `fc` is the carrier frequency, the radio frequency the tower transmits on, in gigahertz. Here it is 3.5 GHz, a common 5G band.
