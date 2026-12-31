@@ -11,7 +11,7 @@ The app compares two setups as towers are added one at a time:
 - **`omni` (1-channel):** all poles share one frequency channel.
 - **`reuse3` (3-channel reuse):** poles cycle across three non-overlapping channels (`channel = pos % 3`).
 
-A FastAPI + NumPy backend handles path loss, SINR, and greedy placement; 
+A FastAPI + NumPy backend handles path loss, SINR, and greedy placement;  
 a React frontend renders the heatmap, dead-zone curve, and Shannon throughput estimates.
 
 ---
