@@ -1,5 +1,5 @@
 # Why Adding More 5G Towers Can Make Dead Zones Worse
-**2D Street-Canyon Signal & Interference Simulator :: Design Note** 
+**2D Street-Canyon Signal & Interference Simulator — Design Note**  
 Author: Hamzah Khan | Status: Phase 1 Complete (`v0.1-phase1`) | Updated: December 2026
 
 ---
