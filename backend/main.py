@@ -18,17 +18,22 @@ app.add_middleware(
 )
 
 DEFAULT_BUILDINGS = [
-    {"id": "B1", "x": 45, "y": 45, "w": 75, "h": 95},
-    {"id": "B2", "x": 162, "y": 45, "w": 75, "h": 95},
-    {"id": "B3", "x": 280, "y": 45, "w": 75, "h": 95},
-    {"id": "B4", "x": 45, "y": 200, "w": 75, "h": 95},
-    {"id": "B5", "x": 162, "y": 200, "w": 75, "h": 95},
-    {"id": "B6", "x": 280, "y": 200, "w": 75, "h": 95},
+    {"id": "Building#1", "x": 45, "y": 45, "w": 75, "h": 95},
+    {"id": "Building#2", "x": 162, "y": 45, "w": 75, "h": 95},
+    {"id": "Building#3", "x": 280, "y": 45, "w": 75, "h": 95},
+    {"id": "Building#4", "x": 45, "y": 200, "w": 75, "h": 95},
+    {"id": "Building#5", "x": 162, "y": 200, "w": 75, "h": 95},
+    {"id": "Building#6", "x": 280, "y": 200, "w": 75, "h": 95},
 ]
 
 MAP_WIDTH = 400
 MAP_HEIGHT = 340
 CELL_SIZE = 8
+
+CARRIER_GHZ = 3.5
+POLE_HEIGHT_M = 10.0
+USER_HEIGHT_M = 1.5
+BREAKPOINT_M = 4 * (POLE_HEIGHT_M - 1.0) * (USER_HEIGHT_M - 1.0) * CARRIER_GHZ * 1e9 / 3.0e8
 
 
 class OptimizeRequest(BaseModel):
@@ -79,25 +84,36 @@ def segment_blocked(
     return False
 
 
+def path_loss_db(dist_2d_m: float, blocked: bool) -> float:
+    """3GPP TR 38.901 Table 7.4.1-1, UMi street canyon, without shadow fading."""
+    d2 = max(dist_2d_m, 10.0)
+    height_gap = POLE_HEIGHT_M - USER_HEIGHT_M
+    d3 = math.hypot(d2, height_gap)
+    frequency_term = 20.0 * math.log10(CARRIER_GHZ)
+
+    if d2 <= BREAKPOINT_M:
+        los = 32.4 + 21.0 * math.log10(d3) + frequency_term
+    else:
+        los = (32.4 + 40.0 * math.log10(d3) + frequency_term
+               - 9.5 * math.log10(BREAKPOINT_M**2 + height_gap**2))
+
+    if not blocked:
+        return los
+
+    nlos = (35.3 * math.log10(d3) + 22.4 + 21.3 * math.log10(CARRIER_GHZ)
+            - 0.3 * (USER_HEIGHT_M - 1.5))
+    return max(los, nlos)
+
+
 def build_gain_matrix(
     receivers: np.ndarray, candidates: np.ndarray, buildings: list[dict]
 ) -> np.ndarray:
-    n_rx = len(receivers)
-    n_tx = len(candidates)
-    gain_db = np.zeros((n_rx, n_tx), dtype=float)
-    fc_ghz = 3.5
+    gain_db = np.zeros((len(receivers), len(candidates)), dtype=float)
 
-    for j in range(n_tx):
-        tx_x, tx_y = candidates[j]
-        for i in range(n_rx):
-            rx_x, rx_y = receivers[i]
-            dist_m = max(math.hypot(rx_x - tx_x, rx_y - tx_y), 4.0)
+    for j, (tx_x, tx_y) in enumerate(candidates):
+        for i, (rx_x, rx_y) in enumerate(receivers):
             blocked = segment_blocked(tx_x, tx_y, rx_x, rx_y, buildings)
-            if blocked:
-                path_loss_db = 35.3 + 22.4 * math.log10(dist_m) + 21.3 * math.log10(fc_ghz) + 12.0
-            else:
-                path_loss_db = 32.4 + 20.0 * math.log10(dist_m) + 20.0 * math.log10(fc_ghz)
-            gain_db[i, j] = -path_loss_db
+            gain_db[i, j] = -path_loss_db(math.hypot(rx_x - tx_x, rx_y - tx_y), blocked)
 
     return gain_db
 
@@ -145,7 +161,6 @@ def compare(req: OptimizeRequest):
         [(x, y) for y in rx_y for x in rx_x if not point_in_building(x, y, buildings)]
     )
 
-    # Keep candidate towers inside the visible 400x340 map and 12m clear of building walls
     cand_x = np.arange(20, MAP_WIDTH - 10, 60, dtype=float)
     cand_y = np.arange(20, MAP_HEIGHT - 10, 60, dtype=float)
     candidates = np.array(
@@ -200,6 +215,7 @@ def compare(req: OptimizeRequest):
         "map_width": MAP_WIDTH,
         "map_height": MAP_HEIGHT,
         "cell_size": CELL_SIZE,
+        "sinr_threshold_db": req.sinr_threshold_db,
         "matrix_shape": list(G.shape),
         "omni": run_mode("omni"),
         "reuse3": run_mode("reuse3"),
