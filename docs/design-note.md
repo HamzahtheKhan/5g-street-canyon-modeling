@@ -21,8 +21,9 @@ a React frontend renders the heatmap, dead-zone curve, and Shannon throughput es
 - **Sampling:** Receivers every `8 m` on open streets; candidate poles buffered `12 m` from building walls.
 - **Frequency:** `fc = 3.5 GHz`; distance floored at `4.0 m` to prevent blow-ups under a pole.
 
-### Path Loss (3GPP Urban Micro (UMi)-inspired)
-Straight-line segment intersection checks whether each receiver–pole path crosses a building edge:
+### Signal Drop & Building Blockage
+For every pair of receiver point and candidate pole, the backend checks whether the straight line between them crosses any building edge.  
+Based on that line-of-sight check, it computes path loss in decibels (dB) using constants inspired by 3GPP Urban Micro (UMi) :
 
 - **LOS (clear line of sight):** `PL_LOS = 32.4 + 20.0 * log10(d) + 20.0 * log10(fc)`
 - **NLOS (building-blocked):** `PL_NLOS = 35.3 + 22.4 * log10(d) + 21.3 * log10(fc) + 12.0`
@@ -35,8 +36,9 @@ arriving directly.
 Because these values are stored in a 2D gain `matrix G` (rows = receivers, columns = candidate poles), looking up a new
 pole layout is just slicing columns out of `G`.
 
-### Linear Power & SINR
-Power must be summed in milliwatts (linear), not dBm (logarithmic):
+### Converting to Linear Power & Computing SINR
+Decibels are logarithmic, so you cannot add two interfering signals directly in dBm (decibels relative to 1 milliwatt).  
+The backend first converts each received signal into milliwatts (mW):
 
 $$P_{\text{rx, mW}} = 10^{(P_{\text{tx, dBm}} + G_{\text{dB}}) / 10}$$
 
