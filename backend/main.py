@@ -85,7 +85,6 @@ def segment_blocked(
 
 
 def path_loss_db(dist_2d_m: float, blocked: bool) -> float:
-    """3GPP TR 38.901 Table 7.4.1-1, UMi street canyon, without shadow fading."""
     d2 = max(dist_2d_m, 10.0)
     height_gap = POLE_HEIGHT_M - USER_HEIGHT_M
     d3 = math.hypot(d2, height_gap)
